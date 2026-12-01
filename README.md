@@ -26,6 +26,13 @@ Both helper playbooks run `show ip route` on each switch to find its VLAN
 subnets. They replace the helpers on each matching VLAN interface
 ([`tasks/apply_switch_helpers.yml`](tasks/apply_switch_helpers.yml)).
 
+## Event-Driven Ansible
+
+[`rulebooks/dhcp_data_changed.yml`](rulebooks/dhcp_data_changed.yml) launches
+a workflow (check mode, approval, then run) when a
+push to `main` changes `dhcp_helpers.json`. Gitea sends its push webhooks to
+an AAP event stream, which passes them to a rulebook activation.
+
 ## Requirements
 
 - An execution environment built from

@@ -1,0 +1,19 @@
+---
+- name: Sync Infoblox when the DHCP data changes
+  hosts: all
+  sources:
+    - name: Gitea push webhook
+      ansible.eda.webhook:
+        host: 0.0.0.0
+        port: 5000
+
+  rules:
+    - name: DHCP data changed on main
+      condition: >-
+        event.payload.ref == "refs/heads/main" and
+        (event.payload.commits is selectattr("modified", "contains", "dhcp_helpers.json") or
+         event.payload.commits is selectattr("added", "contains", "dhcp_helpers.json"))
+      action:
+        run_workflow_template:
+          name: DHCP - Infoblox data sync with approval
+          organization: Network

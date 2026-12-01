@@ -26,3 +26,8 @@ dependencies:
 
 options:
   package_manager_path: /usr/bin/microdnf
+
+additional_build_steps:
+  append_final:
+    # Old IOS devices need SHA-1 signatures, which RHEL 9 disables by default
+    - ENV OPENSSL_ENABLE_SHA1_SIGNATURES=1

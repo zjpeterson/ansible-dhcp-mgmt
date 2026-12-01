@@ -32,13 +32,12 @@
     networks: "{{ hostvars['localhost'].dhcp_data.networks.keys() | list }}"
 
   tasks:
-    - name: Get the DHCP pools on the router
-      cisco.ios.ios_command:
-        commands: show running-config | include ^ip dhcp pool
-      register: pools
+    - name: Get the router's running config
+      cisco.ios.ios_facts:
+        gather_subset: config
 
     - name: Ensure no DHCP pool is present for each network
       cisco.ios.ios_config:
         lines: "no ip dhcp pool {{ item | replace('/', '_') }}"
       loop: "{{ networks }}"
-      when: ("ip dhcp pool " ~ item | replace('/', '_')) in pools.stdout_lines[0]
+      when: ("ip dhcp pool " ~ item | replace('/', '_')) in ansible_facts['net_config'].splitlines()

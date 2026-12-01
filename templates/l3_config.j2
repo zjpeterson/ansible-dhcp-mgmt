@@ -17,7 +17,7 @@
     {%- set current = l3.gathered | selectattr('name', 'equalto', interface) | first -%}
     {%- set new_helpers = [] -%}
     {%- for ip in helpers[subnet] -%}
-      {%- set _ = new_helpers.append({'destination_ip': ip, 'global': false}) -%}
+      {%- set _ = new_helpers.append({'destination_ip': ip}) -%}
     {%- endfor -%}
 
     {%- set _ = config.append(defaults | combine(current, {'helper_addresses': {'ipv4': new_helpers}})) -%}

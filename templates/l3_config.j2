@@ -1,0 +1,28 @@
+{#
+  Build the ios_l3_interfaces config for every VLAN interface whose connected
+  subnet is in `helpers`.
+
+  "replaced" resets anything not in the config we send, including IP addresses,
+  so each interface starts from its current config and only the helpers are
+  swapped. The redirects/unreachables defaults stop "replaced" from turning
+  those off (cisco.ios 11.3.0+).
+#}
+{%- set defaults = {'redirects': true, 'unreachables': true, 'ipv6_redirects': true, 'ipv6_unreachables': true} -%}
+{%- set routes = routes.parsed.vrf.default.address_family.ipv4.routes -%}
+{%- set config = [] -%}
+
+{%- for subnet, route in routes.items() if route.source_protocol == 'connected' and subnet in helpers -%}
+  {%- for interface in route.next_hop.outgoing_interface if interface.startswith('Vlan') -%}
+
+    {%- set current = l3.gathered | selectattr('name', 'equalto', interface) | first -%}
+    {%- set new_helpers = [] -%}
+    {%- for ip in helpers[subnet] -%}
+      {%- set _ = new_helpers.append({'destination_ip': ip, 'global': false}) -%}
+    {%- endfor -%}
+
+    {%- set _ = config.append(defaults | combine(current, {'helper_addresses': {'ipv4': new_helpers}})) -%}
+
+  {%- endfor -%}
+{%- endfor -%}
+
+{{ config | to_json }}

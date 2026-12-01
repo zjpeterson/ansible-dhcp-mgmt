@@ -1,0 +1,25 @@
+---
+# Set ip helper-address on every VLAN interface whose subnet is in `helpers`
+# (a dict of network -> list of helper IPs). Existing helpers are replaced.
+
+- name: Get VLAN subnets from the routing table
+  ansible.utils.cli_parse:
+    command: show ip route
+    parser:
+      name: ansible.netcommon.pyats
+  register: routes
+
+- name: Get current VLAN interface config
+  cisco.ios.ios_l3_interfaces:
+    state: gathered
+  register: l3
+
+- name: Build new VLAN interface config
+  ansible.builtin.set_fact:
+    l3_config: "{{ lookup('ansible.builtin.template', 'l3_config.j2') | from_json }}"
+
+- name: Apply IP helpers
+  cisco.ios.ios_l3_interfaces:
+    config: "{{ l3_config }}"
+    state: replaced
+  when: l3_config | length > 0

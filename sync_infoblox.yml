@@ -1,0 +1,32 @@
+---
+# Add the networks from the git data to Infoblox DHCP.
+# Preview with --check, then run without it to apply.
+# Infoblox credentials come from INFOBLOX_HOST / INFOBLOX_USERNAME / INFOBLOX_PASSWORD.
+
+- name: Add DHCP networks to Infoblox
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    data_repo: https://git.example.com/network/dhcp-data.git
+    data_file: dhcp_helpers.json
+
+  tasks:
+    - name: Check out the DHCP data repo
+      ansible.builtin.git:
+        repo: "{{ data_repo }}"
+        version: main
+        dest: /tmp/dhcp-data
+      check_mode: false  # always fetch the data, even when previewing
+      environment:
+        GIT_SSL_NO_VERIFY: "true"  # git server uses a self-signed cert
+
+    - name: Load the DHCP data
+      ansible.builtin.set_fact:
+        dhcp_data: "{{ lookup('ansible.builtin.file', '/tmp/dhcp-data/' + data_file) | from_json }}"
+
+    - name: Add each network to Infoblox DHCP
+      infoblox.nios_modules.nios_network:
+        network: "{{ item }}"
+        state: present
+      loop: "{{ dhcp_data.networks.keys() | list }}"

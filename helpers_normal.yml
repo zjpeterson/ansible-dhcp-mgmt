@@ -1,0 +1,54 @@
+---
+# Normal: point the switches' VLAN interfaces at the helpers in the git data,
+# then ensure the emergency DHCP pools are not present on the dhcp_routers group.
+# Switches go first so DHCP keeps working throughout.
+
+- name: Load the DHCP data from git
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    data_repo: https://git.example.com/network/dhcp-data.git
+    data_file: dhcp_helpers.json
+
+  tasks:
+    - name: Check out the DHCP data repo
+      ansible.builtin.git:
+        repo: "{{ data_repo }}"
+        version: main
+        dest: /tmp/dhcp-data
+      check_mode: false  # always fetch the data, even when previewing
+      environment:
+        GIT_SSL_NO_VERIFY: "true"  # git server uses a self-signed cert
+
+    - name: Load the DHCP data
+      ansible.builtin.set_fact:
+        dhcp_data: "{{ lookup('ansible.builtin.file', '/tmp/dhcp-data/' + data_file) | from_json }}"
+
+- name: Apply the normal IP helpers on the switches
+  hosts: ios_switches
+  gather_facts: false
+  vars:
+    helpers: "{{ hostvars['localhost'].dhcp_data.networks }}"
+
+  tasks:
+    - name: Point the VLAN interfaces at the normal helpers
+      ansible.builtin.import_tasks: tasks/apply_switch_helpers.yml
+
+- name: Ensure DHCP is not running on the routers
+  hosts: dhcp_routers
+  gather_facts: false
+  vars:
+    networks: "{{ hostvars['localhost'].dhcp_data.networks.keys() | list }}"
+
+  tasks:
+    - name: Get the DHCP pools on the router
+      cisco.ios.ios_command:
+        commands: show running-config | include ^ip dhcp pool
+      register: pools
+
+    - name: Ensure no DHCP pool is present for each network
+      cisco.ios.ios_config:
+        lines: "no ip dhcp pool {{ item | replace('/', '_') }}"
+      loop: "{{ networks }}"
+      when: ("ip dhcp pool " ~ item | replace('/', '_')) in pools.stdout_lines[0]

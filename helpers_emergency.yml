@@ -1,0 +1,58 @@
+---
+# Emergency: turn on DHCP for every network in the git data on the
+# dhcp_routers group, then point the switches' VLAN interfaces at those routers.
+# Undo with helpers_normal.yml.
+
+- name: Load the DHCP data from git
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    data_repo: https://git.example.com/network/dhcp-data.git
+    data_file: dhcp_helpers.json
+
+  tasks:
+    - name: Check out the DHCP data repo
+      ansible.builtin.git:
+        repo: "{{ data_repo }}"
+        version: main
+        dest: /tmp/dhcp-data
+      check_mode: false  # always fetch the data, even when previewing
+      environment:
+        GIT_SSL_NO_VERIFY: "true"  # git server uses a self-signed cert
+
+    - name: Load the DHCP data
+      ansible.builtin.set_fact:
+        dhcp_data: "{{ lookup('ansible.builtin.file', '/tmp/dhcp-data/' + data_file) | from_json }}"
+
+- name: Turn on DHCP on the routers
+  hosts: dhcp_routers
+  gather_facts: false
+  vars:
+    networks: "{{ hostvars['localhost'].dhcp_data.networks.keys() | list }}"
+
+  tasks:
+    - name: Create a DHCP pool for each network
+      cisco.ios.ios_config:
+        parents: "ip dhcp pool {{ item | replace('/', '_') }}"
+        lines:
+          - "network {{ item | ansible.utils.ipaddr('network') }} {{ item | ansible.utils.ipaddr('netmask') }}"
+          - "default-router {{ item | ansible.utils.nthhost(1) }}"
+      loop: "{{ networks }}"
+
+- name: Apply IP helpers on the switches
+  hosts: ios_switches
+  gather_facts: false
+  vars:
+    networks: "{{ hostvars['localhost'].dhcp_data.networks.keys() | list }}"
+    router_ips: "{{ groups['dhcp_routers'] | map('extract', hostvars, 'dhcp_server_ip') | list }}"
+    helpers: "{{ dict(networks | zip([router_ips] * networks | length)) }}"
+
+  tasks:
+    - name: Make sure there is at least one DHCP router
+      ansible.builtin.assert:
+        that: router_ips | length > 0
+        fail_msg: The dhcp_routers group is empty, so there are no helpers to apply.
+
+    - name: Point the VLAN interfaces at the routers
+      ansible.builtin.import_tasks: tasks/apply_switch_helpers.yml

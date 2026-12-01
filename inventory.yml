@@ -1,0 +1,17 @@
+---
+ios_switches:
+  vars:
+    ansible_connection: ansible.netcommon.network_cli
+    ansible_network_os: cisco.ios.ios
+  hosts:
+    switch01:
+      ansible_host: 10.10.10.2
+
+dhcp_routers:
+  vars:
+    ansible_connection: ansible.netcommon.network_cli
+    ansible_network_os: cisco.ios.ios
+  hosts:
+    router01:
+      ansible_host: 10.10.10.3
+      dhcp_server_ip: 10.255.255.1 # wherever we expect DHCP to serve from

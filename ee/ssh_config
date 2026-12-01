@@ -1,0 +1,8 @@
+# Legacy SSH algorithms for old switches. The EE build puts this at the top of
+# /etc/libssh/libssh_client.config so it applies before the RHEL crypto policy
+# (libssh keeps the first value it sees for each setting).
+Host *
+    KexAlgorithms +diffie-hellman-group14-sha1
+    HostKeyAlgorithms +ssh-rsa
+    PubkeyAcceptedAlgorithms +ssh-rsa
+    Ciphers +aes128-cbc,3des-cbc

@@ -27,7 +27,14 @@ dependencies:
 options:
   package_manager_path: /usr/bin/microdnf
 
+additional_build_files:
+  - src: ssh_config
+    dest: configs
+
 additional_build_steps:
   append_final:
     # Old IOS devices need SHA-1 signatures, which RHEL 9 disables by default
     - ENV OPENSSL_ENABLE_SHA1_SIGNATURES=1
+    # Legacy SSH algorithms, placed ahead of the system crypto policy
+    - COPY _build/configs/ssh_config /tmp/ssh_config
+    - RUN cat /tmp/ssh_config /etc/libssh/libssh_client.config > /tmp/libssh_client.config && mv /tmp/libssh_client.config /etc/libssh/libssh_client.config && rm /tmp/ssh_config

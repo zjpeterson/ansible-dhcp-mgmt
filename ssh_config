@@ -1,8 +1,0 @@
-# SSH settings for old switches that only support legacy algorithms.
-# Only the ios_switches group uses this file (ansible_libssh_config_file in the
-# inventory), so it applies to every switch.
-Host *
-    KexAlgorithms +diffie-hellman-group14-sha1
-    HostKeyAlgorithms +ssh-rsa
-    PubkeyAcceptedAlgorithms +ssh-rsa
-    Ciphers +aes128-cbc,3des-cbc

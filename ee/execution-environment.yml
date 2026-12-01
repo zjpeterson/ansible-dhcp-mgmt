@@ -19,7 +19,7 @@ dependencies:
     - pyats==26.10       # Cisco parser
     - genie==26.10       # Cisco parser
     - infoblox-client    # Infoblox modules
-    
+
   system:
     - systemd-devel
     - python3.12-devel

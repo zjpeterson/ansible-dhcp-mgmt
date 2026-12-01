@@ -29,4 +29,5 @@
       infoblox.nios_modules.nios_network:
         network: "{{ item }}"
         state: present
+        provider: {}  # filled from INFOBLOX_* env vars; 1.8.0 fails if omitted
       loop: "{{ dhcp_data.networks.keys() | list }}"
